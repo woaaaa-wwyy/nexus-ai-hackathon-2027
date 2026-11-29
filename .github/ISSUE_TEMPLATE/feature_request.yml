@@ -1,0 +1,25 @@
+name: 功能想法
+description: 想加的东西 / 改进点
+labels: ["feature"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 谁遇到了什么问题
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建议方案
+    validations:
+      required: true
+  - type: textarea
+    id: alt
+    attributes:
+      label: 备选方案 / 不做的后果
+  - type: dropdown
+    id: priority
+    attributes:
+      label: 优先级
+      options: [P0 挡住演示, P1 这周要做, P2 有空再说]

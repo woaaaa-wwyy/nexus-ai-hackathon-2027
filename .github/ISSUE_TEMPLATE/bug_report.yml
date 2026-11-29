@@ -1,0 +1,31 @@
+name: Bug
+description: 有东西不按预期工作
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 现象
+      description: 你看到了什么？预期是什么？
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: 复现步骤
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: 环境
+      placeholder: 系统 / 浏览器 / 分支 / commit
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志或截图
+      render: shell

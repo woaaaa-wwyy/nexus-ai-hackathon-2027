@@ -1,0 +1,40 @@
+name: 任务
+description: 一件可交付的事（推荐用这个拆活）
+labels: ["task"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: 目标
+      description: 做完之后，什么会变得不一样？
+      placeholder: 例如：用户能上传音频并在 5 秒内看到转写结果
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: 完成标准（可验收）
+      value: |
+        - [ ]
+        - [ ]
+    validations:
+      required: true
+  - type: input
+    id: owner
+    attributes:
+      label: 负责人
+      placeholder: "@github-handle"
+  - type: input
+    id: due
+    attributes:
+      label: 截止日
+      placeholder: "2026-12-14"
+  - type: dropdown
+    id: area
+    attributes:
+      label: 模块
+      options: [前端, 后端, 算法/模型, 数据, 文档, 设计, 演示材料]
+  - type: textarea
+    id: notes
+    attributes:
+      label: 备注 / 依赖

@@ -1,0 +1,6 @@
+# 谁负责哪个目录（PR 会自动请求评审）
+# 把 @xxx 换成真实 GitHub 用户名后生效
+
+*                       @woaaaa-wwyy
+/docs/                  @woaaaa-wwyy
+/.github/               @woaaaa-wwyy
