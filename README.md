@@ -67,6 +67,7 @@ bash scripts/ci/check-docs.sh
 | PR | 一件事一个 PR，CI 绿，1 个 approve 就能合；自己不合自己的 PR |
 | 评审 | 看到了就回，别让 PR 挂着过夜；说清楚「哪里会出问题」，别只说「我觉得」 |
 | 密钥 | 只进 `.env`（已忽略），提交 `.env.example` |
+| 隐私 | 公开仓库不写真人姓名 / 邮箱 / 手机号，联系人写 GitHub handle |
 
 完整版见 [CONTRIBUTING.md](CONTRIBUTING.md)。规则觉得别扭就提 Issue 改，别硬扛。
 
