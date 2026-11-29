@@ -4,95 +4,80 @@
 > 2026.11 线上启动 → 2027.01.22–24 广州半决赛（线下 72 小时）→ 剑桥总决赛。
 > 选手平台：<https://app.nexushk.tech> · 官网：<https://nexushk.tech>
 
+这个仓库目前只有一个用途：**把一起干活的地基铺好**。
+赛题还没发布，所以这里没有选题、没有技术栈、也没有分工——那些等开题后大家一起定，随时可以改。
+
 ## 一、比赛速览
 
 | 项目 | 内容 |
 | --- | --- |
 | 主办 | Hackbridge（剑桥大学学生黑客松社团）+ neXus |
-| 赛道 | ① World Model ② AI for Science ③ Safety ④ Multimodal ⑤ AI × Business |
+| 赛道 | 官方线上启动会发布；官网预告的方向：World Model / AI for Science / Safety / Multimodal / AI × Business |
 | 组队 | 3–5 人一队，可跨校；报名后在选手平台建队 |
-| 赛程 | 2026.11 启动 → 线上初赛提交 → 2027.01.22–24 广州半决赛（200 队）→ 剑桥总决赛 |
+| 赛程 | 2026.11 启动 → 线上提交 → 2027.01.22–24 广州半决赛（约 200 队）→ 剑桥总决赛 |
 | 资格 | 大学生赛区：任何高校、任何专业 |
 
-完整规则、评分维度与提交要求见 **[docs/competition.md](docs/competition.md)**。
+细节整理在 [docs/competition.md](docs/competition.md)。
 
-## 二、我们做什么
+## 二、先不写死的
 
-<!-- TODO(周会): 一段话写清楚「我们解决谁的什么问题、用什么方法、凭什么是我们」 -->
+| 事项 | 现状 |
+| --- | --- |
+| 赛道与赛题 | 等官方线上启动会 |
+| 选题 | 随手记到 [docs/ideas.md](docs/ideas.md)，开题后再收口 |
+| 技术栈 | 跟着选题走，不预设 |
+| 谁做什么 | 不预设；Issue 里认领，谁有空谁上 |
 
-- 参赛赛道：`待定`
-- 一句话项目描述：`待定`
-- 目标用户：`待定`
-
-## 三、团队与分工
-
-| 角色 | 成员 | GitHub | 负责模块 |
-| --- | --- | --- | --- |
-| 队长 / PM | `待填` | @`待填` | 节奏、提交物、对外沟通 |
-| 算法 / 模型 | `待填` | @`待填` | 模型选型、Prompt/训练、评测 |
-| 后端 | `待填` | @`待填` | API、数据、部署 |
-| 前端 / Demo | `待填` | @`待填` | 界面、演示脚本、视频 |
-| 设计 / 研究 | `待填` | @`待填` | 视觉、竞品调研、PPT |
-
-> 详细职责与每周排期见 [docs/team.md](docs/team.md) 与 [docs/roadmap.md](docs/roadmap.md)。
-
-## 四、仓库结构
+## 三、仓库结构
 
 ```
 .
-├── docs/                  文档：赛制、分工、路线图、选题、架构
-│   └── weekly/            周会记录（每周一个 md）
-├── src/                   代码主目录
-├── scripts/               本地脚本（环境初始化、数据准备、评测）
-├── .github/               Issue/PR 模板、CI、CODEOWNERS
-├── CONTRIBUTING.md        协作规范（分支、提交、评审）★ 新人先读
+├── docs/
+│   ├── competition.md    赛制、赛道、提交物（已知事实）
+│   └── ideas.md          选题草稿本（随便写，开题后整理）
+├── src/                  代码放这里
+├── scripts/              本地脚本（环境初始化、文档检查）
+├── .github/              Issue / PR 模板、CI、CODEOWNERS
+├── CONTRIBUTING.md       协作约定（分支、提交、评审）
 └── README.md
 ```
 
-## 五、快速开始
+## 四、快速开始
 
 ```bash
-git clone <本仓库地址>
-cd <repo>
-git checkout -b feat/your-task        # 永远不要直接在 main 上改
-# ... 开发 ...
-git push -u origin feat/your-task     # 然后开 PR，等 1 个 approve
+git clone https://github.com/woaaaa-wwyy/nexus-ai-hackathon-2027.git
+cd nexus-ai-hackathon-2027
+git checkout -b feat/your-thing      # 不要在 main 上直接改
+# 改完
+git push -u origin feat/your-thing   # 然后开 PR，等一个人点 approve
 ```
 
-环境初始化（技术栈确定后补充）：
+改文档前可以先本地跑一遍检查：
 
 ```bash
-bash scripts/bootstrap.sh
+bash scripts/ci/check-docs.sh
 ```
 
-## 六、协作流程速查
+## 五、协作约定
 
 | 事项 | 约定 |
 | --- | --- |
-| 分支 | `main` 受保护，只能经 PR 合入；分支名 `feat/…` `fix/…` `docs/…` `chore/…` |
+| 分支 | `main` 受保护，只能走 PR；分支名 `feat/…` `fix/…` `docs/…` `chore/…` |
 | 提交 | [Conventional Commits](https://www.conventionalcommits.org/)：`feat: 支持语音输入` |
-| PR | 单一目的、≤400 行、CI 绿、1 个 approve、关联 Issue |
-| 评审 | 24 小时内响应；作者自己不合自己的 PR |
-| 敏感信息 | 密钥只进 `.env`（已在 .gitignore），提交 `.env.example` |
+| PR | 一件事一个 PR，CI 绿，1 个 approve 就能合；自己不合自己的 PR |
+| 评审 | 看到了就回，别让 PR 挂着过夜；说清楚「哪里会出问题」，别只说「我觉得」 |
+| 密钥 | 只进 `.env`（已忽略），提交 `.env.example` |
 
-完整版见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+完整版见 [CONTRIBUTING.md](CONTRIBUTING.md)。规则觉得别扭就提 Issue 改，别硬扛。
 
-## 七、关键时间线
-
-- [ ] 2026.11 — 报名 + 组队完成（3–5 人）
-- [ ] 2026.12 上 — 选题定稿、技术验证跑通
-- [ ] 2026.12 下 — MVP 可演示
-- [ ] 2027.01.15 — 提交物冻结（代码 / Demo 视频 / PPT）
-- [ ] 2027.01.22–24 — 广州半决赛
-
-## 八、提交物清单（按官方要求校准）
+## 六、提交物清单（官方细则出来后校准）
 
 - [ ] 可运行的原型（仓库链接 + 部署地址）
 - [ ] 3 分钟 Demo 视频
 - [ ] 项目说明 / Pitch 材料
 - [ ] 技术说明（架构、数据来源、模型调用、评测结果）
 
-## 九、链接
+## 七、链接
 
 - 选手平台：<https://app.nexushk.tech>
 - 赛事官网：<https://nexushk.tech>
