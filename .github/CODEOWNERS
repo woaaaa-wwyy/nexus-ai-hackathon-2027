@@ -1,6 +1,6 @@
-# 谁负责哪个目录（PR 会自动请求评审）
-# 把 @xxx 换成真实 GitHub 用户名后生效
+# PR 默认请求评审的人（只写 GitHub handle，不写姓名）
+# 注意：被写进来的账号必须已有写权限，否则该行会被 GitHub 忽略
 
-*                       @woaaaa-wwyy
-/docs/                  @woaaaa-wwyy
-/.github/               @woaaaa-wwyy
+*          @woaaaa-wwyy @wen0301-ss @hohoho0101
+/docs/     @woaaaa-wwyy
+/.github/  @woaaaa-wwyy
