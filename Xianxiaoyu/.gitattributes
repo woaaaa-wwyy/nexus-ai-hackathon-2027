@@ -1,0 +1,2 @@
+# cmd.exe 需要 CRLF，避免重新克隆后含中文的启动脚本出错
+/start-*.cmd text eol=crlf

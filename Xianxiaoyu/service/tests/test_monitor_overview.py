@@ -222,6 +222,23 @@ def test_overview_includes_cross_channel_conflicts() -> None:
     assert channels["wecom"].conflicts == 1
 
 
+def test_pricing_preview(tmp_path: Path) -> None:
+    app = create_app(settings=_settings(tmp_path), llm=FakeLLM("ok"))
+    event = dict(item_id="i", session_id="s", message_id="m", state="auto",
+                 offer_fen=16000, quantity=1, shipping_paid_by="seller")
+    policy = dict(item_id="i", version=1, mode="review", list_fen=19900,
+                  min_net_fen=16000, shipping_fen=1200, fee_fen=0)
+    with TestClient(app) as client:
+        def preview():
+            return client.post("/api/pricing/preview", json={"event": event, "policy": policy})
+
+        assert preview().json()["decision"] == "block"
+        event["offer_fen"] = 17200
+        assert preview().json()["reason"] == "owner_confirmation"
+        policy["shipping_fen"] = -1
+        assert preview().status_code == 422
+
+
 def test_monitor_overview_endpoint_and_clamping(tmp_path: Path) -> None:
     app = create_app(settings=_settings(tmp_path), llm=FakeLLM("ok"))
 

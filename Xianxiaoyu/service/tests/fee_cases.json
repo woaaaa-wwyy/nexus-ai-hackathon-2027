@@ -1,0 +1,8 @@
+[
+  {"name": "费率为零时与旧算法相同", "offer": 17200, "payer": "seller", "list": 19900, "min": 16000, "shipping": 1200, "fixed": 0, "rate": 0, "cap": null, "fee": null, "net": 16000, "floor": 17200},
+  {"name": "172 元包邮按 1.6% 低于底线", "offer": 17200, "payer": "seller", "list": 19900, "min": 16000, "shipping": 1200, "fixed": 0, "rate": 160, "cap": null, "fee": 275, "net": 15725, "floor": 17480},
+  {"name": "正好达到底线", "offer": 17480, "payer": "seller", "list": 19900, "min": 16000, "shipping": 1200, "fixed": 0, "rate": 160, "cap": null, "fee": 280, "net": 16000, "floor": 17480},
+  {"name": "买家付的运费计入成交额", "offer": 16300, "payer": "buyer", "list": 19900, "min": 16000, "shipping": 1200, "fixed": 0, "rate": 160, "cap": null, "fee": 280, "net": 16020, "floor": 16280},
+  {"name": "单笔封顶 60 元", "offer": 1500000, "payer": "seller", "list": 2000000, "min": 1400000, "shipping": 0, "fixed": 0, "rate": 60, "cap": 6000, "fee": 6000, "net": 1494000, "floor": 1406000},
+  {"name": "半分向上进位", "offer": 750, "payer": "seller", "list": 1000, "min": 100, "shipping": 0, "fixed": 0, "rate": 60, "cap": null, "fee": 5, "net": 745, "floor": 101}
+]

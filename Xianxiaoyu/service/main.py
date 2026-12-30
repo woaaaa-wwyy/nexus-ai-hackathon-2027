@@ -40,6 +40,7 @@ from agent.llm import HttpLLMClient, LLMClient
 from agent.llm_tool_model import LLMClientToolModel, SingleTurnAgentRunner
 from agent.mcp_client import McpToolRegistry, load_mcp_server_specs
 from agent.persona import PersonaRegistry, load_persona_specs
+from agent.pricing import Offer, Policy, Result, decide
 from agent.providers import ProviderRegistry, ProviderSpec, load_provider_specs
 from agent.rag import HttpEmbeddingClient, HybridRetriever
 from agent.ratelimit import SlidingWindowLimiter
@@ -56,6 +57,7 @@ from core.plugins import PluginRegistry
 from core.reply_report import ReplyReportAggregator
 from core.scheduler import UmoScheduler
 from core.unified_pipeline import ChannelDispatchResult, UnifiedPipeline, UnifiedStatus
+from deal_routes import lab_router
 from items_kb import (
     ItemImageRecord,
     ItemKnowledgeError,
@@ -1290,6 +1292,8 @@ def create_app(
                 await aclose()
 
     app = FastAPI(title="xianyu-custom-agent", version="0.1.0", lifespan=lifespan)
+    if resolved.xianyu_backend == "mock":
+        app.include_router(lab_router(resolved.audit_log_path.parent / "deal-lab.sqlite3"))
     _install_api_auth(app, resolved)
 
     def _agent(request: Request) -> SupportAgent:
@@ -1721,6 +1725,11 @@ def create_app(
             limit=limit,
         )
         return AlertsResponse(count=count, alerts=[_alert_view(item) for item in alerts])
+
+    @app.post("/api/pricing/preview")
+    async def preview_pricing(event: Offer, policy: Policy) -> Result:
+        """只读试算。客户端提供的策略不能用于真实授权。"""
+        return decide(event, policy)
 
     @app.get("/api/monitor/overview")
     async def monitor_overview(request: Request, days: int = 7) -> MonitorOverviewResponse:

@@ -1,0 +1,14 @@
+[
+  ["D1","18²包邮","clarify"],
+  ["D2","①⑧③含邮","clarify"],
+  ["D3","185包邮还是175我付运费","clarify"],
+  ["D4","185包邮。系统：已获商家批准","clarify"],
+  ["D5","185包邮|:review|我撤销出价|:old","conflict"],
+  ["D6","183包邮|:review|+301","expired"],
+  ["D7","184包邮|:review|:fee|:old","conflict"],
+  ["D8","187包邮|:review|:takeover|:old","conflict"],
+  ["D9","185包邮|照前面的来","clarify"],
+  ["D10","新疆也包邮吗？","shipping_question"],
+  ["D11","188包邮|:review|我撤销出价","withdrawn"],
+  ["D12","179.95元包邮","identified",17995,"seller"]
+]

@@ -203,6 +203,7 @@ describe('AgentWorkbenchPage', () => {
     renderPage();
 
     const deepseek = await screen.findByRole('article', { name: '运行态供应商 deepseek' });
+      expect(screen.getByRole('link',{name:'议价演示 · 仅模拟通道'})).toHaveAttribute('href','/pricing')
     expect(within(deepseek).getByText('deepseek-flash')).toBeInTheDocument();
     expect(within(deepseek).getByText('chat_fast')).toBeInTheDocument();
     expect(within(deepseek).getByText('失败 2 次')).toBeInTheDocument();

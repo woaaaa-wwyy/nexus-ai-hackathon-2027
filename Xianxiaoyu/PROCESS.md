@@ -4,6 +4,87 @@
 
 ---
 
+## 本地实验 · 单件议价
+
+买家出价后识别条件、计算到手价、校验底线，再由店主批准。只使用虚构数据，不发消息，不改平台价格。接口见[议价试算](docs/api-contracts.md#议价试算)，MCP 台账见[单独说明](docs/mcp-deal-desk.md)。
+
+### 运行演示
+
+以下启动器需要 `service/.venv`，三种演示的数据互相独立。
+
+| 入口 | 另外需要 | 说明 |
+| --- | --- | --- |
+| [start-deal-desk.cmd](start-deal-desk.cmd) | 端口 18766 | 多买家台账和店主确认页，供 MCP 客户端使用 |
+| [start-desktop-demo.cmd](start-desktop-demo.cmd) | desktop 装好依赖并执行 `pnpm build` | 桌面离线演示，不监听端口，不加载账号 |
+| [start-deal-demo.cmd](start-deal-demo.cmd) | desktop 执行 `node scripts/pricing-demo.mjs`，端口 18765 | 浏览器演示，可加 `--model fake` 或 `--model real` |
+
+普通桌面端的「议价工作台」只在 mock 通道下可用。
+
+桌面演示可以这样走：
+
+1. 输入 160 包邮，分析并申请，会因低于底线被拦下。
+2. 输入 185 包邮并申请，点「模拟买家撤价」，批准按钮消失。
+3. 输入 180 包邮并申请，点「模拟复核故障」后批准会失败，但仍可人工接管。停止再启动，接管状态保留。
+4. 恢复复核和模拟，输入 187 包邮，申请并批准。关窗重开后不能重复批准。
+
+### 模型识别
+
+[deal_model.py](service/agent/deal_model.py) 只在本地规则认不出时调用，默认关闭。模型只摘录原文依据，金额由代码解析，对不上原文就转为澄清。提示词只含买家原话和公开标价。模型超过五秒或出错也转为澄清。伪装授权靠固定词表识别，不能覆盖所有说法，所以仍由店主批准。
+
+`--model real` 会把买家消息发给 `service/.env` 里配置的供应商，请只用虚构消息。桌面离线演示和便携包不接模型。
+
+2026-12-30 用 deepseek-flash 测过一次，20 条自编消息符合 17 条，没有把非报价误认成报价，单条 0.4 至 0.8 秒。只用规则是 11 条。不符合的 M3、M5、M7 都转为澄清，其中 M5 的「今天发」算不算条件有争议，标签没有事后修改。样本少且只跑一次，不代表真实准确率。原始回答见 [deal_model_run1.json](service/scripts/deal_model_run1.json)。
+
+之后修改了提示词，**还没有用真实模型重测**。重测用另外 30 条，在改提示词前已提交冻结：
+
+`python -m scripts.deal_model_bench --source real --group hold --save <新文件>`
+
+### 授权核心
+
+复核使用 Whisper7081 的 `core/authority_gate.py`（fork 分支 feat/xianxiaoyu，84b87ad），文件未改动，接入代码在 [deal_authority.py](service/agent/deal_authority.py)。它只能否决，撤价、接管、过期和版本冲突由本地状态机处理。
+
+核心要求批准金额不超过申请金额，而议价是成交价越低风险越大，所以传入让价总额。核心会把 NaN 批准金额判为通过，也接受空的批准范围，适配层两者都拒绝。是否在核心内修复，待与 Whisper7081 确认。`failure_recipients` 和通知还没有使用。
+
+### 便携包
+
+已构建的 r1 不含授权核心、平台服务费和本次文案修改。改过脚本后的 r2 还没有构建。
+
+复建需要 Windows x64、CPython 3.12.14 和独立的构建环境，并先提交源码：
+
+1. 在 service 设置 `UV_PROJECT_ENVIRONMENT` 指向独立目录，运行 `uv sync --frozen --group build --no-dev`。
+2. 用该环境运行 `python -m PyInstaller --onedir --console --noupx --name deal-worker --paths . --distpath <输出目录> --workpath <工作目录> --specpath <规格目录> scripts/deal_stdio.py`。
+3. 在 desktop 运行 `./scripts/assemble-portable.ps1 -Worker <输出目录>/deal-worker -OutputRoot <全新绝对路径> -BuildPython <构建环境的 python.exe> -Version <版本名>`。
+4. 运行 `node scripts/verify-offline.cjs <Playwright 模块路径> <解压目录>` 验收。
+
+便携包只在一台 Windows 11 电脑上验收过，没有在第二台电脑上测试。
+
+### 检查
+
+在 `service` 目录运行：
+
+| 命令 | 作用 |
+| --- | --- |
+| `python -m pytest` | 全部后端测试 |
+| `python -m scripts.deal_acceptance dev`（或 `hold`） | 回放冻结的状态用例，12 条开发、16 条留出 |
+| `python -m scripts.deal_model_bench --source off` | 复杂表达识别，仅规则 |
+| `python -m scripts.deal_bench` | 30 条自编报价的分流，和关键词拒价对照 |
+| `python -m scripts.replay_deals` | 只读复核演示库的金额和审批顺序 |
+
+`--source fake` 的答案按用例写成，20/20 只说明接线正确，不是效果数据。这些用例都由团队编写，不能证明线上效果。
+
+在 `desktop` 目录，`python scripts/verify-deal.py` 用 Edge 走浏览器演示，`node scripts/verify-offline.cjs` 走桌面演示，两者都需要 Playwright，使用临时数据库。
+
+冻结用例用 `git hash-object` 核对，不要修改：
+
+| 文件（service/scripts） | 标识 |
+| --- | --- |
+| deal_dev.json | 38433fbe6108c8a963bce956e3ec487bed28d4cd |
+| deal_hold.json | 3af3203a2a95a3143dac09eb8f40a50480f8f593 |
+| deal_model_cases.json | 5f400a7d35b5e59302b2906c21e409205dbc3c69 |
+| deal_model_hold.json | 11f32df51b008aab1045a578b699c154ba64289b |
+
+演示库只保存在本机，没有自动清理，也没有操作人身份认证和防篡改保证。
+
 ## 1. 已实现能力基线
 
 ### 客服主链路与多渠道适配
@@ -48,6 +129,26 @@
 ---
 
 ## 3. 项目变更记录（只追加，不覆盖）
+
+### 2026-12-31 · feat · 议价台账轻量库存
+- 每件商品可登记手里的件数，存在原有 SQLite。店主批准时占住一件，没货时不能申请或批准。规则见 `docs/mcp-deal-desk.md`。
+- 验证：覆盖并发批准、重复点卖出、每步重新打开数据库的随机操作和旧数据升级。未接平台订单，未使用真实买家数据。
+
+### 2026-12-31 · feat · 平台服务费按比例计算
+- 商品规则新增平台费率和单笔封顶，由店主填写。到手价、最低报价和授权判断使用同一结果，桌面端、店主确认页和 MCP 同步显示。
+- 例子：172 元包邮、运费 12 元、费率 1.6%，服务费 2.75 元，到手 157.25 元，低于 160 元底线，最低报价为 174.80 元。
+- 旧数据的费率默认为 0，金额不变。冻结用例未改动。规则来源与假设见 `docs/api-contracts.md`。
+
+### 2026-12-30 · feat · 议价台账 MCP 服务与店主确认页
+- 新增 `service/deal_mcp.py`、`service/deal_desk_app.py`、`service/agent/deal_desk.py` 和 `start-deal-desk.cmd`，未增加依赖。议价状态规则与授权复核沿用原实现，存储改为可按买家和商品分开。
+- MCP 客户端可以查询、登记和申请，批准只在店主确认页提供。
+- 验证：新增测试通过，官方 Python SDK 2.4.1 客户端完成查询、登记和申请，浏览器完成批准、改底线和还价。未用带模型的 AI 客户端测试，未接真实买家。
+
+### 2026-12-28 · feat · 黑客松授权与审计层内核
+- 新增 `service/core/authority_gate.py`：统一表达动作请求、三类决策、金额阈值、通知名单、审批越界检查与失败升级名单。
+- 新增 `service/tests/test_authority_gate.py`：覆盖自主退款、未知动作 fail-closed、审批金额越界和失败通知去重。
+- 当前只实现离线授权内核，不连接真实支付；后续业务工具接入必须把授权检查放在写操作之前。
+- 验证：本地虚拟环境定向 pytest（授权内核、审计 API、受控工具）14 项通过。
 
 ### 2026-12-27 · docs · 独立拆出与比赛文档架构重写
 - **范围**：`README.md`、`AGENTS.md`、`SECURITY.md`、`TECH.md`、`KNOWLEDGE.md`、`PROCESS.md`、`docs/*.md`（不改代码与依赖）。

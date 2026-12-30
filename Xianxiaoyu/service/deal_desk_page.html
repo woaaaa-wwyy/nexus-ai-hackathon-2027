@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>闲小鱼 店主确认</title>
+<style>
+:root{--bg:#f6f7f5;--card:#fff;--ink:#1d2420;--dim:#5d6862;--line:#dde2de;--go:#0b6b4f;--no:#a5342a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Microsoft YaHei",system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:22px;margin:0}h2{font-size:17px;margin:32px 0 10px}h3{font-size:15px;margin:0}
+p{margin:4px 0}.dim{color:var(--dim);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:0 0 12px}
+.head,.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.head{justify-content:space-between}
+blockquote{margin:10px 0;padding:8px 12px;border-left:3px solid var(--line);background:var(--bg);overflow-wrap:anywhere}
+.nums{display:flex;flex-wrap:wrap;gap:4px 24px;margin:10px 0}.nums b{font-size:18px;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;min-height:38px;border-radius:7px;border:1px solid var(--line);padding:4px 12px;background:var(--card);color:var(--ink)}
+button{cursor:pointer}button.go{background:var(--go);border-color:var(--go);color:#fff}button.no{color:var(--no);border-color:var(--no)}
+button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid #7fb8a4;outline-offset:1px}
+input.note{flex:1;min-width:180px}input.num{width:100px}label{font-size:13px;color:var(--dim)}
+details{margin-top:10px}summary{cursor:pointer;color:var(--dim);font-size:13px}
+#msg{position:sticky;top:0;background:#fff4d6;border:1px solid #e3c878;border-radius:8px;padding:8px 12px;margin:12px 0;z-index:1}
+#msg:empty{display:none}
+</style>
+</head>
+<body><main>
+<h1>店主确认</h1>
+<p class="dim">批准只记录在这台电脑上，不会给买家发消息，也不会改平台价格。</p>
+<div id="msg" role="status"></div>
+<section id="app"></section>
+</main>
+<script>
+"use strict";
+const token = location.hash.slice(1) || sessionStorage.getItem("owner") || "";
+if (location.hash) { sessionStorage.setItem("owner", token); history.replaceState(null, "", "/"); }
+const app = document.getElementById("app"), msg = document.getElementById("msg");
+let shown = "", busy = false;
+const kept = new Map(), opened = new Set();
+
+// 买家内容一律按纯文本写入页面。
+function el(tag, props = {}, ...kids) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) k in node ? (node[k] = v) : node.setAttribute(k, v);
+  node.append(...kids.filter((k) => k !== null && k !== undefined));
+  return node;
+}
+const yuan = (fen) => "¥" + (fen / 100).toFixed(2);
+const time = (s) => new Date(s * 1000).toLocaleString("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+function fen(text) {
+  if (!/^\d{1,7}(\.\d{1,2})?$/.test(text.trim())) return null;
+  return Math.round(Number(text) * 100);
+}
+function fold(key, title, ...kids) {
+  const node = el("details", { open: opened.has(key) }, el("summary", {}, title), ...kids);
+  node.addEventListener("toggle", () => (node.open ? opened.add(key) : opened.delete(key)));
+  return node;
+}
+function field(key, props) {
+  const node = el("input", props);
+  if (kept.has(key)) node.value = kept.get(key);
+  node.addEventListener("input", () => kept.set(key, node.value));
+  return node;
+}
+async function api(path, body) {
+  const response = await fetch(path, {
+    method: body ? "POST" : "GET",
+    headers: { "x-owner-token": token, "content-type": "application/json" },
+    body: body && JSON.stringify(body),
+  });
+  if (response.status === 401) throw new Error("口令无效。请关闭本页，重新运行 start-deal-desk.cmd。");
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "输入不对，没有执行。");
+  return data;
+}
+async function send(path, body, done) {
+  if (busy) return;
+  busy = true;
+  for (const b of document.querySelectorAll("button")) b.disabled = true;
+  try { await api(path, body); msg.textContent = done; } catch (error) { msg.textContent = error.message; }
+  busy = false; shown = "";
+  await refresh();
+}
+const terms = (d) => `${yuan(d.offer)}，${d.shipping_paid_by === "seller" ? "店主付运费" : "买家付运费"}`;
+const num = (name, value) => el("span", {}, name + " ", el("b", {}, value));
+
+function card(deal, decisions) {
+  const decide = (action, done, note = "") =>
+    send(`/api/deals/${deal.thread}/decision`, { revision: deal.revision, action, note }, done);
+  const box = el("article", { className: "card" },
+    el("div", { className: "head" }, el("h3", {}, `${deal.buyer}　${deal.title}`),
+      el("span", { className: "dim" }, `${deal.label}　${time(deal.updated_at)}`)));
+  if (deal.text) box.append(el("blockquote", {}, deal.text));
+  if (deal.offer !== undefined) {
+    const gap = deal.net - deal.minimum;
+    box.append(el("div", { className: "nums" }, num("报价", terms(deal)), deal.platform_fee === null ? null : num("平台服务费", yuan(deal.platform_fee)), num("到手", yuan(deal.net)),
+      num(gap < 0 ? "低于底线" : "高于底线", yuan(Math.abs(gap)))));
+  }
+  if (deal.status === "pending" && deal.platform_fee === null) box.append(el("p", { className: "dim" }, "到手价没有扣平台服务费。可在下方商品里填写平台费率。"));
+  if (deal.read_by === "model") box.append(el("p", { className: "dim" }, `由 AI 识别，依据原文「${deal.evidence}」，请核对。`));
+  if (deal.hold && ["active", "expired", "short"].includes(deal.hold.state)) {
+    const settle = (action, done) => send(`/api/deals/${deal.thread}/stock`, { hold: deal.hold.id, action }, done);
+    const says = { active: `按 ${terms(deal.hold)} 给这位买家留了 1 件，${time(deal.hold.until)} 前有效。`,
+      expired: `${time(deal.hold.at)} 批准的 ${terms(deal.hold)} 已超过一天，货已自动放回。如果其实卖出了，请点已卖出。`,
+      short: "库存比已留出的少，这一件暂时不能答应。请核对库存，或取消这笔。" };
+    box.append(el("p", {}, says[deal.hold.state]), el("div", { className: "row" },
+      el("button", { onclick: () => settle("sold", "已记为卖出。登记过库存的，件数减 1。") }, "已卖出"),
+      el("button", { onclick: () => settle("released", "已取消这笔。") }, deal.hold.state === "expired" ? "没有成交" : "取消，把货放回")));
+  }
+  if (!deal.in_stock && ["pending", "identified"].includes(deal.status)) box.append(el("p", { className: "dim" }, "没有可以答应的货了。"));
+  if (deal.status === "pending") {
+    if (deal.hold && deal.hold.state === "active") box.append(el("p", { className: "dim" }, "批准后会替换上面留的那一件。如果那一件已经卖出，请先点已卖出。"));
+    const past = decisions.filter((d) => d.item_id === deal.item_id && d.buyer === deal.buyer).slice(0, 3);
+    if (past.length) box.append(el("p", { className: "dim" }, "你以前对这位买家：" + past.map((d) =>
+      `${time(d.at)} ${d.decision === "approved" ? "批准" : "拒绝"} ${terms(d)}${d.owner_note ? `（${d.owner_note}）` : ""}`).join("；")));
+    const note = field(`note-${deal.revision}`, { className: "note", maxLength: 200, placeholder: "备注，可不填，下次会显示", ariaLabel: "备注" });
+    box.append(el("div", { className: "row" },
+      el("button", { className: "go", disabled: !deal.in_stock, onclick: () => decide("approve", "已批准并记录。", note.value) }, `批准 ${yuan(deal.offer)}`),
+      el("button", { className: "no", onclick: () => decide("reject", "已拒绝并记录。", note.value) }, "拒绝"), note),
+      el("p", { className: "dim" }, `${time(deal.expires_at)} 前有效`));
+  }
+  if (deal.status === "takeover") {
+    box.append(el("button", { onclick: () => decide("resume", "已恢复，等买家的新消息。") }, "恢复处理"));
+  } else {
+    const amount = field(`counter-${deal.thread}`, { className: "num", inputMode: "decimal", ariaLabel: "还价金额" });
+    const payer = el("select", { ariaLabel: "谁付运费" }, el("option", { value: "seller" }, "包邮"), el("option", { value: "buyer" }, "买家付运费"));
+    box.append(fold(`more-${deal.thread}`, "还价或自己接管", el("div", { className: "row" },
+      amount, payer, el("button", { onclick: () => {
+        const value = fen(amount.value);
+        if (!value) { msg.textContent = "请填写还价金额，例如 178。"; return; }
+        kept.delete(`counter-${deal.thread}`);
+        send(`/api/deals/${deal.thread}/quote`, { revision: deal.revision, amount: value, payer: payer.value }, "已记下你的还价，需要你自己告诉买家。");
+      } }, "记录还价"),
+      el("button", { onclick: () => decide("takeover", "已接管，AI 不能再登记或申请这一笔。") }, "我来接管"))));
+  }
+  return box;
+}
+function count(text) { return /^\d{1,5}$/.test(text.trim()) ? Number(text) : null; }
+function stockForm(item) {
+  const { on_hand, held, available } = item.stock, key = `${item.item_id}-stock`;
+  const box = field(key, { className: "num", inputMode: "numeric", value: on_hand === null ? "" : String(on_hand), placeholder: "不限制", ariaLabel: "手里件数" });
+  // 记住开始输入时看到的数，期间卖出过就不覆盖。
+  box.addEventListener("input", () => { if (!kept.has(key + "-was")) kept.set(key + "-was", on_hand); });
+  return el("div", { className: "row" }, el("label", {}, "手里还有 ", box, " 件"),
+    el("button", { onclick: () => {
+      const value = box.value.trim() ? count(box.value) : null;
+      if (box.value.trim() && value === null) { msg.textContent = "库存请填写 0 到 99999 的整数，留空表示不限制。"; return; }
+      const was = kept.has(key + "-was") ? kept.get(key + "-was") : on_hand;
+      kept.delete(key); kept.delete(key + "-was");
+      send(`/api/items/${item.item_id}/stock`, { count: value, was }, "库存已修改。");
+    } }, "修改库存"),
+    el("span", { className: "dim" }, on_hand === null ? "没有登记库存，不限制件数。" : `已留给买家 ${held} 件，还能答应 ${available} 件。`));
+}
+function itemForm(item) {
+  const id = item ? item.item_id : "new";
+  const input = (name, value) => field(`${id}-${name}`, { className: name === "title" ? "note" : "num", value, inputMode: name === "title" || name === "id" ? "text" : "decimal" });
+  const f = { id: input("id", ""), title: input("title", item ? item.title : "") };
+  for (const [name, key] of [["price", "list_fen"], ["minimum", "min_net_fen"], ["shipping", "shipping_fen"], ["fee", "fee_fen"]])
+    f[name] = input(name, item ? (item[key] / 100).toFixed(2) : name === "fee" ? "0" : "");
+  f.rate = input("rate", item ? String(item.rate_bp / 100) : "");
+  f.cap = input("cap", item && item.cap_fen !== null ? (item.cap_fen / 100).toFixed(2) : "");
+  f.cap.placeholder = "不封顶";
+  const fill = (text, rate, cap) => el("button", { onclick: () => {
+    for (const [node, value] of [[f.rate, rate], [f.cap, cap]]) { node.value = value; node.dispatchEvent(new Event("input")); }
+  } }, text);
+  f.stock = input("first", "1");
+  f.stock.placeholder = "不限制";
+  const labelled = (text, node) => el("label", {}, text + " ", node);
+  const form = el("div", { className: "row" }, item ? null : labelled("编号", f.id), item ? null : labelled("件数", f.stock), labelled("名称", f.title), labelled("标价", f.price),
+    labelled("最低到手", f.minimum), labelled("运费成本", f.shipping), labelled("固定费用", f.fee),
+    labelled("平台费率 %", f.rate), labelled("单笔封顶", f.cap), fill("普通卖家 0.6%", "0.6", "60"), fill("鱼小铺 1.6%", "1.6", ""),
+    el("button", { onclick: () => {
+      const body = { title: f.title.value };
+      for (const name of ["price", "minimum", "shipping", "fee"]) body[name] = fen(f[name].value);
+      body.rate = fen(f.rate.value);
+      const cap = f.cap.value.trim() ? fen(f.cap.value) : 0;
+      const target = item ? item.item_id : f.id.value.trim();
+      if (!/^[a-z0-9_-]{1,32}$/.test(target) || !body.title.trim() || !body.price || Object.values(body).includes(null) || body.rate > 3000 || cap === null || (f.cap.value.trim() && !cap)) {
+        msg.textContent = "请检查：编号只用小写字母和数字，金额和费率最多两位小数，费率在 0 到 30 之间，封顶留空表示不封顶。"; return;
+      }
+      body.cap = cap || null;
+      if (!item && f.stock.value.trim()) {
+        body.stock = count(f.stock.value);
+        if (body.stock === null) { msg.textContent = "件数请填写 0 到 99999 的整数，留空表示不限制。"; return; }
+      }
+      for (const key of [...kept.keys()]) if (key.startsWith(id + "-")) kept.delete(key);
+      send(`/api/items/${target}`, body, "已保存。规则有变时，这件商品等待中的报价会作废。");
+    } }, item ? "保存" : "添加"));
+  return el("div", { className: "card" }, item ? stockForm(item) : null, form);
+}
+function draw(state) {
+  const pending = state.deals.filter((d) => d.status === "pending").sort((a, b) => a.updated_at - b.updated_at);
+  const rest = state.deals.filter((d) => d.status !== "pending");
+  const life = el("select", { onchange: () => send("/api/lifetime", { minutes: Number(life.value) }, "已修改，对之后的报价生效。") },
+    ...state.lifetimes.map((m) => el("option", { value: m, selected: m === state.lifetime }, m < 60 ? `${m} 分钟` : `${m / 60} 小时`)));
+  document.title = (pending.length ? `(${pending.length}) ` : "") + "闲小鱼 店主确认";
+  app.replaceChildren(
+    el("h2", {}, `等你决定（${pending.length}）`),
+    ...(pending.length ? pending.map((d) => card(d, state.decisions)) : [el("p", { className: "dim" }, "现在没有需要你决定的报价。")]),
+    el("h2", {}, "其他议价"), ...rest.map((d) => card(d, state.decisions)),
+    el("h2", {}, "商品和底线"), ...state.items.map(itemForm),
+    fold("add", "添加商品", itemForm(null)),
+    el("p", {}, el("label", {}, "报价等待确认的有效期 ", life)));
+}
+async function refresh() {
+  if (busy) return;
+  try {
+    const state = await api("/api/state"), text = JSON.stringify(state);
+    if (busy || text === shown) return;
+    const open = document.activeElement;
+    // 正在输入时不重画，避免打断。按钮提交的是所见版本，变化后会被拒绝。
+    if (shown && open && (open.tagName === "INPUT" || open.tagName === "SELECT")) {
+      msg.textContent = "有新变化，点一下页面空白处就会显示。"; return;
+    }
+    if (msg.textContent.startsWith("有新变化")) msg.textContent = "";
+    shown = text; draw(state);
+  } catch (error) { msg.textContent = error instanceof TypeError ? "确认页服务已停止。请重新运行 start-deal-desk.cmd。" : error.message; }
+}
+refresh(); setInterval(refresh, 2000);
+</script>
+</body></html>

@@ -9,6 +9,7 @@ import LearningPage from './pages/LearningPage';
 import LoginPage from './pages/LoginPage';
 import NotFoundPage from './pages/NotFoundPage';
 import OverviewPage from './pages/OverviewPage';
+import DealLab from './pages/DealLab';
 import RulesAndItemsPage from './pages/RulesAndItemsPage';
 import SessionsPage from './pages/SessionsPage';
 import SettingsPage from './pages/SettingsPage';
@@ -28,6 +29,7 @@ export default function App() {
                 </ErrorBoundary>
               }
             />
+            <Route path="/pricing" element={<ErrorBoundary><DealLab /></ErrorBoundary>} />
             <Route
               path="/agent"
               element={
