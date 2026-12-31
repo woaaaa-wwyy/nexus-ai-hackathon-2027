@@ -36,6 +36,12 @@ service/main.py ── runtime wiring / routes / lifecycle
 5. **后置插件 Hook 与强制护栏**：经过 `after_reply` Hook 后仍强制执行 `agent/guard.py:check_reply()`；不通过或异常时安全降级转人工并触发 `Notifier`。
 6. **发送、审计、轨迹与旁路汇报**：经 `AdapterManager.send_by_umo()` 或渠道客户端出站，落盘审计与 `JsonlTraceStore`；旁路 `ReplyReporter` 默认按 `REPLY_REPORT_WINDOW_SECONDS=60` 窗口合并汇报至 QQ 群（失败静默，不影响主链路）。
 
+## 闲鱼连接与历史记录
+
+真实通道通过 `ManagedLive` 复用 SDK 注册、心跳和发送格式，单个接收循环按请求 ID 分发 RPC 响应和推送。注册、刷新及商品 HTTP 调用在线程池执行。换号先停止适配器和同步，关闭连接并替换队列，然后重连并启动新消费者。
+
+`service/xianyu_sync.py` 在应用层组装商品库、会话状态机和学习记录器。历史消息只进入导入流程并登记去重 ID，不进入 `InboundWorker` 或 Agent。实时消息沿用原有护栏。实时入站判重和会话写入与回填使用同一个买家锁，监控、模型生成和平台请求在锁外执行。同步进度仅在当前通道运行期间保留。
+
 ## 模块职责
 
 | 路径 | 职责 | 状态 |

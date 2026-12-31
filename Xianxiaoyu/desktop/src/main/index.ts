@@ -143,11 +143,13 @@ function openXianyuLoginWindow(): Promise<IpcResult<XianyuLoginResponse>> {
       if (settled || checking || loginWin.isDestroyed()) return;
       checking = true;
       try {
-        // 直接按发往闲鱼 mtop 接口的 URL 取 Cookie，避免被 .taobao.com 同名 _m_h5_tk 污染
-        const cookies = await loginWin.webContents.session.cookies.get({
-          url: 'https://h5api.m.goofish.com/',
-        });
-        const cookieString = extractXianyuCookieString(cookies);
+        const jar = loginWin.webContents.session.cookies;
+        const [api, web] = await Promise.all([
+          jar.get({ url: 'https://h5api.m.goofish.com/' }),
+          jar.get({ url: 'https://www.goofish.com/' }),
+        ]);
+        if (settled || loginWin.isDestroyed()) return;
+        const cookieString = extractXianyuCookieString([...web, ...api]);
         if (!cookieString || cookieString === lastSubmittedCookie) return;
         lastSubmittedCookie = cookieString;
 
@@ -159,6 +161,7 @@ function openXianyuLoginWindow(): Promise<IpcResult<XianyuLoginResponse>> {
           withApiToken(
             {
               method: 'POST',
+              redirect: 'error',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ cookie: cookieString }),
             },
@@ -167,20 +170,32 @@ function openXianyuLoginWindow(): Promise<IpcResult<XianyuLoginResponse>> {
         );
         if (!response.ok) {
           if (!loginWin.isDestroyed()) {
-            loginWin.setTitle('本地后端校验异常，请刷新页面重试或手动粘贴 Cookie');
+            loginWin.setTitle('本地后端校验异常，请重新打开扫码窗口');
           }
           return;
         }
         const data = (await response.json()) as XianyuLoginResponse;
         if (data.ok) {
-          finish({ ok: true, data });
+          const { unb_masked, channel_reconnected, saved_at, expires_at } = data;
+          finish({
+            ok: true,
+            data: {
+              ok: true,
+              message: '扫码登录成功，已保存至系统钥匙串',
+              unb_masked,
+              channel_reconnected,
+              saved_at,
+              expires_at,
+            },
+          });
         } else if (!loginWin.isDestroyed()) {
           loginWin.setTitle(
             `校验未通过：${data.message || '请刷新或点开「消息」页后重试'}`,
           );
         }
       } catch {
-        // 登录未完成或后端暂不可达时继续等待用户操作
+        if (!loginWin.isDestroyed()) loginWin.setTitle('暂时无法校验，请稍后重试');
+        lastSubmittedCookie = '';
       } finally {
         checking = false;
       }
@@ -241,24 +256,6 @@ async function bootstrap(): Promise<void> {
     saveAdapterField(
       {
         store: configStore,
-        submitXianyuCookie: async (cookie) => {
-          const response = await net.fetch(
-            backendUrl(port, '/api/xianyu/login', ''),
-            withApiToken(
-              {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ cookie }),
-              },
-              localApiToken,
-            ),
-          );
-          if (!response.ok) {
-            return { ok: false, message: '本地服务暂不可用，无法校验 Cookie' };
-          }
-          const data = (await response.json()) as XianyuLoginResponse;
-          return { ok: data.ok, message: data.message };
-        },
       },
       { authorized: auth.validateToken(token), instanceId, fieldKey, value },
     );

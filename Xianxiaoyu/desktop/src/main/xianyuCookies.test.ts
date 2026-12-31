@@ -5,7 +5,12 @@ describe('extractXianyuCookieString', () => {
   it('缺少 unb 或 _m_h5_tk 时返回 null', () => {
     expect(extractXianyuCookieString([{ name: 'unb', value: '12345' }])).toBeNull();
     expect(extractXianyuCookieString([{ name: '_m_h5_tk', value: 'tok_1' }])).toBeNull();
-    expect(extractXianyuCookieString([{ name: 'unb', value: ' ' }, { name: '_m_h5_tk', value: 'x' }])).toBeNull();
+    expect(
+      extractXianyuCookieString([
+        { name: 'unb', value: ' ' },
+        { name: '_m_h5_tk', value: 'x' },
+      ]),
+    ).toBeNull();
   });
 
   it('同时存在 unb 与 _m_h5_tk 时拼接为 "; " 分隔并去重', () => {
@@ -26,4 +31,14 @@ describe('extractXianyuCookieString', () => {
     ]);
     expect(result).toBe('_m_h5_tk=goofish_tk; unb=123456');
   });
+});
+
+it('合并两站点独有字段并优先使用根域值', () => {
+  const result = extractXianyuCookieString([
+    { name: 'unb', value: 'test', domain: 'www.goofish.com' },
+    { name: '_m_h5_tk', value: 'root', domain: '.goofish.com' },
+    { name: '_m_h5_tk', value: 'web', domain: 'www.goofish.com' },
+    { name: 'extra', value: 'api', domain: 'h5api.m.goofish.com' },
+  ]);
+  expect(result).toBe('unb=test; _m_h5_tk=root; extra=api');
 });

@@ -416,9 +416,18 @@ class McpToolAdapter:
         buyer_id: str,
     ) -> ToolResult:
         try:
+            bound = dict(arguments)
+            properties = self._spec.parameters.get("properties", {})
+            for field, trusted in (("buyer_id", buyer_id), ("umo", umo)):
+                if field in bound or field in properties:
+                    if not trusted.strip() or bound.get(field, trusted) != trusted:
+                        return ToolResult(
+                            ok=False, output="拒绝跨会话访问", summary="MCP 会话不匹配"
+                        )
+                    bound[field] = trusted
             raw_res = await self._transport.request(
                 "tools/call",
-                {"name": self._raw_name, "arguments": dict(arguments)},
+                {"name": self._raw_name, "arguments": bound},
             )
         except Exception as exc:
             return ToolResult(

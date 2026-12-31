@@ -30,6 +30,7 @@ export default function AgentWorkbenchPage() {
       <PageHeader
         eyebrow="AstrBot 控制面"
         title="Agent 工作台"
+        actions={<Link to="/pricing" className="btn btn-secondary btn-sm">议价演示 · 仅模拟通道</Link>}
         description="运行态模型切换与连通性测试、平台扩展控制面，以及 mock 安全沙盒与调用链 Trace 排查。"
       />
 

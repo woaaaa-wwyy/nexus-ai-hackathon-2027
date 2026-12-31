@@ -13,6 +13,7 @@ vi.mock('../api/rules', async (importOriginal) => {
     listItemKnowledge: vi.fn(),
     getItemKnowledge: vi.fn(),
     syncItemSnapshot: vi.fn(),
+    syncSellerItems: vi.fn(),
     saveItemKnowledge: vi.fn(),
     uploadItemImage: vi.fn(),
     deleteItemImage: vi.fn(),
@@ -67,6 +68,28 @@ describe('ItemKnowledgeBoard', () => {
       ],
       updated_at: '2026-12-15T10:00:00+00:00',
     });
+  });
+
+  it('按已选商品打开试算，保留未保存的文字，缺少的费用留空', async () => {
+    renderBoard();
+    await userEvent.click(await screen.findByText('定制立牌'));
+    const notes = await screen.findByLabelText(/补充文字资料/);
+    await userEvent.type(notes, '草稿');
+    await userEvent.click(screen.getByRole('button', { name: '用此商品试算议价' }));
+    expect(screen.getByLabelText('商品标价')).toHaveValue('39.9');
+    expect(screen.getByLabelText('最低到手')).toHaveValue('');
+    expect(screen.getByLabelText('买家出价')).toHaveValue('');
+    expect(screen.queryByText('¥160 包邮')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: '收起试算' }));
+    expect(notes).toHaveValue('厚度 5mm草稿');
+  });
+
+  it('批量同步后刷新列表', async () => {
+    vi.mocked(rulesApi.syncSellerItems).mockResolvedValue({ count: 3 });
+    renderBoard();
+    await userEvent.click(await screen.findByRole('button', { name: '一键同步闲鱼在售商品' }));
+    expect(await screen.findByText('已同步 3 件在售商品')).toBeInTheDocument();
+    expect(rulesApi.listItemKnowledge).toHaveBeenCalledTimes(2);
   });
 
   it('展示已抓取商品清单、详情编辑与图片发送说明，并支持二次确认保存', async () => {

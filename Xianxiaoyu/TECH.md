@@ -84,6 +84,13 @@ service/main.py (运行期依赖注入组装 / HTTP 路由 / 生命周期)
 | **多模型角色路由** | `service/agent/providers.py` | `ProviderSpec.roles` 支持为供应商标注能力角色（如 `chat_fast` / `chat_agent` / `vision`）；`ProviderRegistry.for_role()` 返回共享锁与 failover 审计的 `RoleRoutedLLMClient`。 |
 | **插件与定时任务引擎** | `service/core/plugins.py`、`service/core/scheduler.py` | `PluginRegistry` 支持 `before_event`/`after_reply` 热启停与异常隔离；`UmoScheduler` 支持防重入、热启停与按 `umo` 主动推送。 |
 
+### 3.5 业务动作授权内核（黑客松原型）
+- **实现位置**：`service/core/authority_gate.py`。
+- **能力**：对退款、改价、采购等状态变更动作统一返回 `bounded_autonomy`、`strict_review` 或 `owner_only` 决策；没有匹配规则、金额非法或角色不符时 fail-closed。
+- **审批边界**：人工批准金额不能超过智能体原申请，批准的 `scope` 必须是申请 `scope` 的子集；越界批准明确拒绝。
+- **失败升级**：`failure_recipients()` 合并规则中的失败通知人与普通通知人并去重，供现有 QQ/企业微信通知抽象调用。
+- **演示边界**：当前为零依赖纯内核与离线测试，不连接真实支付或订单通道；业务工具接入时必须在写操作前调用 `check()` 并写入审计。
+
 ### 3.5 Schema 驱动桌面端控制面
 - **后端接口**：`/api/adapters/schemas`、`/api/adapters`、`/api/adapters/{id}/toggle`、`/api/sessions/{umo}/traces`、`/api/agent/traces`、`/api/mcp/tools`、`/api/personas`、`/api/plugins*`、`/api/scheduler/jobs*`（完整清单见 [`docs/api-contracts.md`](docs/api-contracts.md)）。
 - **桌面端视图**：

@@ -95,6 +95,7 @@ pnpm dev
 | 接入企业微信（智能机器人 WS / URL 回调 / 群 Webhook） | [docs/wecom-bot.md](docs/wecom-bot.md) |
 | 配置多供应商 LLM、能力角色路由与连通性自检 | [docs/llm-providers.md](docs/llm-providers.md) |
 | 开启 Tool-Calling / MCP / RAG / Vision / Persona | [docs/configuration.md](docs/configuration.md) · [TECH.md](TECH.md) |
+| 用 AI 客户端查询和申请议价（MCP） | [docs/mcp-deal-desk.md](docs/mcp-deal-desk.md) |
 | 打包 Windows 安装包 | [docs/desktop-development.md](docs/desktop-development.md) |
 
 ## 验证与检查
@@ -134,6 +135,7 @@ Windows / 沙箱环境下的常见坑（`uv` 缓存路径、`pytest` 临时目�
 | [`docs/xianyu-setup.md`](docs/xianyu-setup.md) | 闲鱼真实通道（`pyxianyu`）Cookie 登录与推送探测 |
 | [`docs/qq-bot.md`](docs/qq-bot.md) | QQ 官方 Bot 接入、群指令、通知与自检 |
 | [`docs/wecom-bot.md`](docs/wecom-bot.md) | 企业微信智能机器人、URL 回调与群机器人接入 |
+| [`docs/mcp-deal-desk.md`](docs/mcp-deal-desk.md) | 议价台账 MCP 服务、店主确认页与安全边界 |
 | [`docs/learning.md`](docs/learning.md) | 本地互动流水、每日总结、话术库与客户档案 |
 | [`docs/development-plan.md`](docs/development-plan.md) | 开发排序原则与环境踩坑记录 |
 | [`docs/wecom-integration-design.md`](docs/wecom-integration-design.md) | （存档）企业微信接入前期技术调研 |

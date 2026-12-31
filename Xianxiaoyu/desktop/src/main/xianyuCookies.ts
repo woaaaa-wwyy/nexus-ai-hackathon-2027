@@ -8,7 +8,8 @@ const REQUIRED_KEYS = ['unb', '_m_h5_tk'] as const;
 
 function domainPriority(domain: string | undefined): number {
   const normalized = (domain ?? '').toLowerCase();
-  if (normalized.includes('goofish.com')) return 2;
+  if (normalized === '.goofish.com') return 3;
+  if (normalized === 'goofish.com' || normalized.endsWith('.goofish.com')) return 2;
   if (normalized.includes('taobao.com')) return 1;
   return 0;
 }

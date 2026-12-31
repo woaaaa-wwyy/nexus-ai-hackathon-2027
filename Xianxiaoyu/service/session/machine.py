@@ -91,6 +91,27 @@ class SessionMachine:
         """列出全部会话（列表页只读；不像 `get` 那样自动创建会话）."""
         return await self._store.list_sessions()
 
+    async def import_history(self, buyer_id: str, nick: str, messages: list[ChatMessage]) -> int:
+        """只合并历史，不触发状态流转、通知、工具或回复。"""
+        async with self.buyer_lock(buyer_id):
+            session = await self.get(buyer_id)
+            count = 0
+            for message in messages:
+                if not message.msg_id or self._is_duplicate(session, message.msg_id):
+                    continue
+                session.remember_inbound_id(message.msg_id)
+                session.messages.append(message)
+                count += 1
+            if count:
+                session.messages.sort(key=lambda m: datetime.fromisoformat(m.ts))
+                session.messages = session.messages[-MESSAGE_HISTORY_LIMIT:]
+                session.buyer_nick = session.buyer_nick or nick
+                for msg in session.messages:
+                    session.remember_item(msg.item_id)
+                session.updated_at = session.messages[-1].ts
+                await self._store.save(session)
+            return count
+
     async def record_inbound(self, inbound: InboundMessage) -> BuyerSession:
         """记录一条买家入站消息.
 

@@ -10,7 +10,7 @@
 
 | 数据 | 桌面保存 | 后端变量 / 用途 |
 | --- | --- | --- |
-| 闲鱼 Cookie | 系统钥匙串 | 由闲鱼登录流程加载；不写 `.env` 或普通配置 |
+| 闲鱼 Cookie | 系统钥匙串 | 扫码后由主进程提交，后端验证、分片和刷新，仅保存在 Windows 凭据管理器，不写 `.env` 或普通配置 |
 | LLM API Key | `safeStorage` | `LLM_API_KEY`（单供应商模式） |
 | 多供应商 API Key | `safeStorage`（按 `api_key_env` 分别加密） | 与 `LLM_PROVIDERS_JSON` 中声明的 `api_key_env` 同名环境变量 |
 | Embedding API Key | `safeStorage` / 环境变量 | `EMBEDDING_API_KEY`（可选 RAG 向量检索密钥） |
@@ -66,7 +66,7 @@
 
 | 变量 | 说明 |
 | --- | --- |
-| `XIANYU_BACKEND` | `mock`（默认）或 `pyxianyu` |
+| `XIANYU_BACKEND` | `mock`（默认）或 `pyxianyu`。扫码后可以一键切换并重启，真实模式无凭据时等待登录 |
 | `SESSION_BACKEND` / `REDIS_URL` | `memory`（默认）或 `redis` 会话存储 |
 | `SESSION_HISTORY_LIMIT` | 会话历史滑窗长度（默认 `10`） |
 | `QQ_BOT_APPID` / `QQ_BOT_SECRET` / `QQ_TARGET_GROUP_OPENID` | QQ 官方 Bot 凭据与目标群；三项半配置启动失败 |
